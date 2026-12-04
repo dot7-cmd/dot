@@ -49,6 +49,8 @@ button, input, select { font: inherit; color: inherit }
 .panel-head b { font-family: var(--display); font-size: 18px; margin-right: 4px }
 .panel-head span { color: var(--muted) }
 .panel-head select { height: 30px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface) }
+.search { padding: 10px 16px; border-bottom: 1px solid var(--line) }
+.search input { width: 100%; height: 34px; border: 1px solid var(--line); border-radius: 8px; padding: 0 10px; background: var(--sunk) }
 .status { margin: 0; padding: 10px 16px; color: var(--muted); font-size: 13px }
 .status:empty { display: none }
 .list { list-style: none; margin: 0; padding: 0 }
@@ -92,6 +94,11 @@ table.trades tr.out td { color: var(--muted); opacity: .6 }
 .bubble.on .b { outline: 3px solid var(--ink) }
 .cluster { background: var(--surface); color: var(--ink); border: 2px solid var(--accent); border-radius: 999px; display: grid; place-items: center; text-align: center; font-size: 11px; line-height: 1.15; box-shadow: 0 2px 8px rgba(0,0,0,.2) }
 .cluster b { font-family: var(--display); font-size: 14px; display: block }
+.gu { transform: translate(-50%, -50%); background: var(--surface); color: var(--ink); border: 1px solid var(--line); border-radius: 10px; padding: 4px 10px; text-align: center; white-space: nowrap; box-shadow: 0 2px 8px rgba(0,0,0,.18); cursor: pointer; font-size: 11px; line-height: 1.3 }
+.gu.idle { padding: 2px 8px; box-shadow: none; opacity: .85 }
+.gu.idle b { font-size: 11px; font-weight: 500; color: var(--muted) }
+.gu b { display: block; font-family: var(--display); font-size: 13px }
+.gu em { font-style: normal; color: var(--accent); font-weight: 700; font-variant-numeric: tabular-nums }
 .leaflet-container { font-family: var(--body) }
 .zoom-hint { position: absolute; z-index: 600; left: 50%; top: 12px; transform: translateX(-50%); background: var(--ink); color: var(--surface); padding: 6px 12px; border-radius: 999px; font-size: 13px; pointer-events: none }
 

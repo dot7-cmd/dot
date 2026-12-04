@@ -35,6 +35,13 @@
       <option value="85-135">85–135㎡</option>
       <option value="135-9999">135㎡ 초과</option>
     </select>
+    <select id="age" aria-label="준공 연차">
+      <option value="all">연차 전체</option>
+      <option value="0-5">5년 이내</option>
+      <option value="0-10">10년 이내</option>
+      <option value="0-20">20년 이내</option>
+      <option value="20-999">20년 초과</option>
+    </select>
     <select id="months" aria-label="조회 기간">
       <option value="1">최근 1개월</option>
       <option value="3">최근 3개월</option>
@@ -60,6 +67,7 @@
           <option value="many">거래 많은 순</option>
         </select>
       </div>
+      <div class="search"><input id="q" type="search" placeholder="단지명·동 이름으로 찾기" aria-label="단지명 또는 동 이름 검색"></div>
       <p class="status" id="status"></p>
       <ul class="list" id="list"></ul>
     </div>

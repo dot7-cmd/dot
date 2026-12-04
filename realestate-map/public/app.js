@@ -28,7 +28,7 @@ const S = {
   geo: new Map(),         // complexKey → { lat, lng, precision }
   complexes: new Map(),   // complexKey → 단지
   selected: null,
-  filters: { types: ['apt'], min: 47000, max: 120000, area: 'all', months: 3 },
+  filters: { types: ['apt'], min: 47000, max: 120000, area: 'all', age: 'all', months: 3, q: '' },
   sort: 'recent',
 };
 
@@ -41,6 +41,8 @@ function readUrl() {
   const pr = (q.get('price') || '').split('-').map(Number);
   if (pr.length === 2 && pr.every((n) => Number.isFinite(n))) [f.min, f.max] = pr;
   if (q.get('area')) f.area = q.get('area');
+  if (q.get('age')) f.age = q.get('age');
+  if (q.get('q')) f.q = q.get('q');
   if (q.get('months')) f.months = Number(q.get('months')) || 3;
   if (q.get('sort')) S.sort = q.get('sort');
   const c = (q.get('center') || '').split(',').map(Number);
@@ -48,7 +50,8 @@ function readUrl() {
 }
 function writeUrl() {
   const f = S.filters, c = map.getCenter();
-  const q = new URLSearchParams({ types: f.types.join(','), price: `${f.min}-${f.max}`, area: f.area, months: f.months, sort: S.sort, center: `${c.lat.toFixed(5)},${c.lng.toFixed(5)}`, zoom: map.getZoom() });
+  const q = new URLSearchParams({ types: f.types.join(','), price: `${f.min}-${f.max}`, area: f.area, age: f.age, months: f.months, sort: S.sort, center: `${c.lat.toFixed(5)},${c.lng.toFixed(5)}`, zoom: map.getZoom() });
+  if (f.q) q.set('q', f.q);
   history.replaceState(null, '', `?${q}`);
 }
 
@@ -68,6 +71,7 @@ const cluster = L.markerClusterGroup({
   },
 });
 map.addLayer(cluster);
+const guLayer = L.layerGroup().addTo(map);
 const markers = new Map(); // complexKey → marker
 const hint = L.DomUtil.create('div', 'zoom-hint', map.getContainer());
 hint.hidden = true;
@@ -153,6 +157,20 @@ function areaOk(a) {
   const [lo, hi] = S.filters.area.split('-').map(Number);
   return a != null && a > lo && a <= hi;
 }
+function ageOk(built) {
+  if (S.filters.age === 'all') return true;
+  if (!built) return false;
+  const [lo, hi] = S.filters.age.split('-').map(Number), age = new Date().getFullYear() - built;
+  return age >= lo && age <= hi;
+}
+const norm = (s) => String(s ?? '').replace(/\s+/g, '').toLowerCase();
+function nameOk(c) {
+  const q = norm(S.filters.q);
+  return !q || norm(c.name).includes(q) || norm(c.dong).includes(q) || norm(c.gu).includes(q);
+}
+/** 평당가(만원) */
+const perPy = (t) => (t.area ? Math.round(t.price / (t.area / 3.3058)) : null);
+const median = (xs) => { const a = [...xs].sort((x, y) => x - y); return a.length ? a[Math.floor(a.length / 2)] : null; };
 const tradeOk = (t) => t.price >= S.filters.min && t.price <= S.filters.max && areaOk(t.area) && S.filters.types.includes(t.type);
 
 function rebuild() {
@@ -168,9 +186,10 @@ function rebuild() {
     c.hits = c.all.filter(tradeOk);
     c.pos = position(c.key);
     c.precision = S.geo.get(c.key)?.precision;
-    if (c.hits.length) S.complexes.set(c.key, c);
+    if (c.hits.length && ageOk(c.built) && nameOk(c)) S.complexes.set(c.key, c);
   }
   drawMarkers();
+  drawGu();
   drawList();
   if (S.selected) S.complexes.has(S.selected) ? showDetail(S.selected, false) : showList();
 }
@@ -195,6 +214,28 @@ function drawMarkers() {
   cluster.addLayers(layers);
 }
 
+/* 줌 12 미만: 구별 요약(조건에 맞는 거래의 평당가 중앙값). 아직 안 불러온 구는 이름만 */
+function drawGu() {
+  guLayer.clearLayers();
+  const low = map.getZoom() < 12;
+  low ? map.removeLayer(cluster) : map.addLayer(cluster);
+  if (!low) return;
+  const byGu = new Map();
+  for (const c of S.complexes.values()) for (const t of c.hits) {
+    const v = perPy(t); if (v == null) continue;
+    (byGu.get(t.lawd) ?? byGu.set(t.lawd, { per: [], n: 0 }).get(t.lawd)).per.push(v);
+    byGu.get(t.lawd).n++;
+  }
+  for (const r of S.regions) {
+    const g = byGu.get(r.code);
+    const body = g ? `<em>평당 ${won(median(g.per))}</em><br>${g.n}건` : '';
+    const title = g ? `${r.name}: 조건 맞는 거래 ${g.n}건` : S.loaded.get(r.code) === 'done' ? `${r.name}: 조건 맞는 거래 없음` : `${r.name}: 확대하면 불러와요`;
+    const m = L.marker([r.lat, r.lng], { keyboard: true, title, zIndexOffset: g ? 1000 : 0, icon: L.divIcon({ className: '', iconSize: null, html: `<div class="gu${g ? '' : ' idle'}"><b>${esc(r.name)}</b>${body}</div>` }) });
+    m.on('click', () => map.setView([r.lat, r.lng], 14));
+    guLayer.addLayer(m);
+  }
+}
+
 function drawList() {
   const b = map.getBounds();
   let rows = [...S.complexes.values()].filter((c) => c.pos && b.contains(c.pos));
@@ -209,11 +250,11 @@ function drawList() {
       <span class="p">${won(t.price)}</span>
       <span class="where">${esc(c.gu)} ${esc(c.dong)} ${esc(c.jibun)}${c.built ? ` · ${c.built}년` : ''}</span>
       <span class="sub r">${areaLabel(t.area)} · ${t.floor ?? '-'}층</span>
-      <span class="sub">거래 ${c.hits.length}건 (조건 맞는 거래)</span>
+      <span class="sub">거래 ${c.hits.length}건${perPy(t) ? ` · 평당 ${won(perPy(t))}` : ''}</span>
       <span class="sub r">${t.date}</span></button></li>`;
   }).join('') + (rows.length > shown.length ? `<li class="status">상위 ${shown.length}개만 보여요. 지도를 확대해 범위를 좁혀 보세요.</li>` : '');
   if (!rows.length && !isLoading()) {
-    $('#list').innerHTML = `<li class="status">${map.getZoom() < 12 ? '지도를 확대하면 실거래가를 불러와요.' : S.trades.size ? '이 화면 안에 조건에 맞는 거래가 없어요. 가격·면적 조건을 넓히거나 지도를 옮겨 보세요.' : '아직 불러온 거래가 없어요.'}</li>`;
+    $('#list').innerHTML = `<li class="status">${map.getZoom() < 12 ? '지도를 확대하면 실거래가를 불러와요.' : S.trades.size ? '이 화면 안에 조건에 맞는 거래가 없어요. 가격·면적·연차 조건이나 검색어를 바꾸거나 지도를 옮겨 보세요.' : '아직 불러온 거래가 없어요.'}</li>`;
   }
 }
 
@@ -253,6 +294,9 @@ function showDetail(key, pan) {
       <div><small>최근 거래</small><b>${won(hits[0].price)}</b></div>
       <div><small>조건 내 최저~최고</small><b>${short(Math.min(...prices))}~${short(Math.max(...prices))}</b></div>
       <div><small>조건 내 거래</small><b>${hits.length}건</b></div>
+      <div><small>최근 평당가</small><b>${perPy(hits[0]) ? won(perPy(hits[0])) : '-'}</b></div>
+      <div><small>조건 내 평당가 중앙값</small><b>${hits.some(perPy) ? won(median(hits.map(perPy).filter(Boolean))) : '-'}</b></div>
+      <div><small>준공</small><b>${c.built ? `${c.built}년 (${new Date().getFullYear() - c.built}년차)` : '-'}</b></div>
     </div>
     ${chart(c)}
     <table class="trades"><thead><tr><th>계약일</th><th>거래가</th><th>전용면적</th><th>층</th></tr></thead><tbody>
@@ -293,6 +337,8 @@ function syncControls() {
   $('#pMin').value = f.min / 10000;
   $('#pMax').value = f.max / 10000;
   $('#area').value = f.area;
+  $('#age').value = f.age;
+  $('#q').value = f.q;
   $('#months').value = String(f.months);
   $('#sort').value = S.sort;
 }
@@ -312,6 +358,9 @@ function readPrice() {
 $('#pMin').addEventListener('change', readPrice);
 $('#pMax').addEventListener('change', readPrice);
 $('#area').addEventListener('change', (e) => { S.filters.area = e.target.value; writeUrl(); rebuild(); });
+$('#age').addEventListener('change', (e) => { S.filters.age = e.target.value; writeUrl(); rebuild(); });
+let qTimer;
+$('#q').addEventListener('input', (e) => { clearTimeout(qTimer); qTimer = setTimeout(() => { S.filters.q = e.target.value.trim(); writeUrl(); rebuild(); }, 200); });
 $('#months').addEventListener('change', (e) => { S.filters.months = Number(e.target.value); writeUrl(); resetData(); });
 $('#sort').addEventListener('change', (e) => { S.sort = e.target.value; writeUrl(); drawList(); });
 $('#jump').addEventListener('change', (e) => {
@@ -323,7 +372,7 @@ $('#list').addEventListener('click', (e) => {
   const b = e.target.closest('button[data-key]');
   if (b) showDetail(b.dataset.key, true);
 });
-map.on('moveend', () => { writeUrl(); drawList(); ensureVisible(); });
+map.on('moveend', () => { writeUrl(); drawGu(); drawList(); ensureVisible(); });
 
 /* ---------- 시작 ---------- */
 (async function start() {
@@ -335,5 +384,6 @@ map.on('moveend', () => { writeUrl(); drawList(); ensureVisible(); });
   if (cfg.demo) { mode.textContent = '데모 데이터'; mode.classList.add('demo'); showNotice('데모 모드예요. 단지 이름, 위치, 가격은 모두 가상입니다. 실제 실거래가를 보려면 API 키로 실행하세요.'); }
   else if (!cfg.hasKey) { mode.textContent = 'API 키 없음'; mode.classList.add('demo'); showSetup(); }
   else { mode.textContent = cfg.parcelLevel ? '국토부 실거래가 · 번지 위치' : '국토부 실거래가 · 동 단위 위치'; }
+  drawGu();
   ensureVisible();
 })();
