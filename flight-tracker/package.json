@@ -1,0 +1,13 @@
+{
+  "name": "flight-tracker",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "항공권 최저가를 주기적으로 확인하고, 사용자가 승인할 때만 예매하는 로컬 웹앱",
+  "engines": { "node": ">=18" },
+  "scripts": {
+    "start": "node server.mjs",
+    "demo": "DEMO=1 node server.mjs",
+    "test": "node --test"
+  }
+}
