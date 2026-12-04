@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>실거래 지도</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/MarkerCluster.min.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&family=IBM+Plex+Sans+KR:wght@600;700&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="bar">
+  <a class="brand" href="./">실거래 지도</a>
+  <div class="filters" id="filters">
+    <span class="chip fixed" title="국토부 실거래가는 매매 신고 자료예요">매매</span>
+    <div class="seg" role="group" aria-label="주택 유형">
+      <button type="button" data-type="apt" aria-pressed="true">아파트</button>
+      <button type="button" data-type="offi" aria-pressed="false">오피스텔</button>
+      <button type="button" data-type="rh" aria-pressed="false">연립·다세대</button>
+    </div>
+    <label class="price">
+      <span>가격</span>
+      <input id="pMin" type="number" inputmode="decimal" step="0.1" min="0" aria-label="최소 가격(억)">
+      <span>~</span>
+      <input id="pMax" type="number" inputmode="decimal" step="0.1" min="0" aria-label="최대 가격(억)">
+      <span>억</span>
+    </label>
+    <select id="area" aria-label="전용면적">
+      <option value="all">면적 전체</option>
+      <option value="0-60">60㎡ 이하</option>
+      <option value="60-85">60–85㎡</option>
+      <option value="85-135">85–135㎡</option>
+      <option value="135-9999">135㎡ 초과</option>
+    </select>
+    <select id="months" aria-label="조회 기간">
+      <option value="1">최근 1개월</option>
+      <option value="3">최근 3개월</option>
+      <option value="6">최근 6개월</option>
+      <option value="12">최근 12개월</option>
+    </select>
+    <select id="jump" aria-label="구로 이동"><option value="">구 이동</option></select>
+  </div>
+  <span class="mode" id="mode"></span>
+</header>
+
+<div class="notice" id="notice" hidden></div>
+
+<main class="layout">
+  <aside class="panel" id="panel">
+    <div id="listView">
+      <div class="panel-head">
+        <div><b id="count">0</b><span>개 단지 · 지도 화면 안</span></div>
+        <select id="sort" aria-label="정렬">
+          <option value="recent">최근 거래순</option>
+          <option value="low">낮은 가격순</option>
+          <option value="high">높은 가격순</option>
+          <option value="many">거래 많은 순</option>
+        </select>
+      </div>
+      <p class="status" id="status"></p>
+      <ul class="list" id="list"></ul>
+    </div>
+    <div id="detailView" hidden></div>
+  </aside>
+  <div id="map" aria-label="지도"></div>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/leaflet.markercluster.min.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
