@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>항공권 가격 추적</title>
+<style>
+:root { --bg:#f4f5f7; --card:#fff; --sunk:#eef0f3; --ink:#172033; --muted:#5b6475; --line:#dde1e8; --accent:#0f5bd8; --on:#fff; --good:#1f7a4d; --good-bg:#e0f2e8; --warn:#8a5a00; --warn-bg:#fff4d6; --bad:#b42318; color-scheme: light }
+@media (prefers-color-scheme: dark) { :root { --bg:#0f131a; --card:#171c25; --sunk:#202734; --ink:#e7eaf0; --muted:#9aa3b3; --line:#2b3342; --accent:#6ea2ff; --on:#08142b; --good:#6fd19c; --good-bg:#15301f; --warn:#f2c25a; --warn-bg:#33290f; --bad:#ff8a80; color-scheme: dark } }
+* { box-sizing: border-box }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.55 "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", system-ui, sans-serif; word-break: keep-all }
+button, input { font: inherit; color: inherit }
+button { cursor: pointer; border: 1px solid var(--line); background: var(--card); border-radius: 8px; padding: 7px 14px }
+.primary { background: var(--accent); color: var(--on); border-color: var(--accent); font-weight: 700 }
+button:disabled { opacity: .5; cursor: not-allowed }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px }
+header { display: flex; align-items: center; gap: 10px; padding: 12px 16px; background: var(--card); border-bottom: 1px solid var(--line) }
+header h1 { font-size: 18px; margin: 0 auto 0 0 }
+.pill { font-size: 12px; font-weight: 700; padding: 3px 10px; border-radius: 999px; background: var(--warn-bg); color: var(--warn); white-space: nowrap }
+main { display: grid; grid-template-columns: minmax(280px, 380px) 1fr; gap: 16px; padding: 16px; max-width: 1150px; margin: auto }
+section { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 16px; min-width: 0 }
+h2 { font-size: 16px; margin: 0 0 10px }
+ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px }
+form { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 16px }
+label { display: grid; gap: 3px; font-size: 12px; color: var(--muted); font-weight: 600 }
+input { height: 38px; border: 1px solid var(--line); border-radius: 8px; padding: 0 8px; background: var(--card); width: 100%; font-size: 15px; font-weight: 400; color: var(--ink) }
+form button { grid-column: 1 / -1 }
+.w { width: 100%; text-align: left; display: grid; grid-template-columns: 1fr auto; gap: 2px 8px }
+.w[aria-current=true] { border-color: var(--accent) }
+.muted { color: var(--muted); font-size: 13px }
+.num { font-variant-numeric: tabular-nums; font-weight: 700 }
+.hit { color: var(--good) }
+.facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; margin: 12px 0 }
+.facts div { background: var(--sunk); border-radius: 10px; padding: 8px 12px }
+svg { width: 100%; height: auto }
+svg text { fill: var(--muted); font-size: 11px }
+.box { border-radius: 8px; padding: 10px 12px; margin: 10px 0; background: var(--good-bg); color: var(--good) }
+.box.warn { background: var(--warn-bg); color: var(--warn) }
+.agree { display: flex; gap: 8px; align-items: center; color: var(--ink); font-size: 14px }
+.agree input { width: 18px; height: 18px }
+dialog { border: 1px solid var(--line); border-radius: 14px; background: var(--card); color: var(--ink); width: min(480px, calc(100vw - 32px)) }
+dialog::backdrop { background: rgba(10, 15, 25, .5) }
+.row { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; margin-top: 12px }
+@media (max-width: 720px) { main { grid-template-columns: 1fr; padding: 12px } }
+</style>
+</head>
+<body>
+<header><h1>✈ 항공권 가격 추적</h1><span class="pill">가상 가격</span><button id="bell">알림 <b id="unread"></b></button></header>
+<main>
+  <section>
+    <h2>노선 추가</h2>
+    <form id="add">
+      <label>출발<input name="from" value="ICN" list="iata" required pattern="[A-Za-z]{3}" maxlength="3"></label>
+      <label>도착<input name="to" list="iata" required pattern="[A-Za-z]{3}" maxlength="3" placeholder="NRT"></label>
+      <label>가는 날<input name="date" type="date" required></label>
+      <label>목표가(원)<input name="target" type="number" min="1000" placeholder="300000"></label>
+      <button class="primary">추적 시작</button>
+    </form>
+    <datalist id="iata"><option value="ICN">인천</option><option value="NRT">도쿄 나리타</option><option value="KIX">오사카</option><option value="FUK">후쿠오카</option><option value="TPE">타이베이</option><option value="BKK">방콕</option><option value="DAD">다낭</option><option value="SIN">싱가포르</option><option value="GUM">괌</option><option value="LAX">LA</option><option value="CDG">파리</option></datalist>
+    <h2>추적 중</h2><ul id="list"></ul>
+    <h2 style="margin-top:16px">예매 내역</h2><ul id="bookings"></ul>
+  </section>
+  <section id="detail"><p class="muted">노선을 고르면 가격 변화가 보여요. 이 페이지가 열려 있는 동안 30분마다 자동으로 확인해요.</p></section>
+</main>
+<dialog id="dlg"></dialog>
+
+<script>
+'use strict';
+// shortcut: 가격은 가상(노선·날짜로 만든 값이 시간에 따라 오르내림). 실제 가격은 서버에서 Duffel 같은 API를 불러야 함(토큰을 HTML에 넣으면 노출됨).
+const KEY = 'flight-tracker-v1', CHECK_MS = 30 * 60e3, APPROVAL_MS = 15 * 60e3;
+const load = () => { try { return JSON.parse(localStorage.getItem(KEY)) ?? {}; } catch { return {}; } };
+const db = Object.assign({ watches: [], bookings: [], alerts: [] }, load());
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(db)); } catch {} };
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+const won = (n) => `${Math.round(n).toLocaleString('ko-KR')}원`;
+const time = (t) => new Date(t).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+let selected = null, approval = null;
+
+function quote(w, now = Date.now()) {
+  let h = 0; for (const c of w.from + w.to + w.date) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+  const base = 200000 + (h % 900) * 1000;
+  return Math.round(base * (1 + 0.12 * Math.sin(now / 37e5 + h)) / 100) * 100;
+}
+function alertsFor(price, target, prev) {
+  const out = [];
+  if (target && price <= target) out.push(`목표가 ${won(target)} 이하예요.`);
+  if (prev && (prev - price) / prev >= 0.05) out.push(`직전보다 ${(((prev - price) / prev) * 100).toFixed(1)}% 내렸어요.`);
+  return out;
+}
+function check(w) {
+  const price = quote(w), prev = w.history.at(-1)?.[1];
+  w.history.push([Date.now(), price]);
+  for (const m of alertsFor(price, w.target, prev)) db.alerts.unshift({ t: Date.now(), read: false, msg: `${w.from} → ${w.to} ${won(price)}: ${m}` });
+}
+
+function render() {
+  save();
+  const unread = db.alerts.filter((a) => !a.read).length;
+  $('#unread').textContent = unread || '';
+  $('#list').innerHTML = db.watches.map((w) => { const p = w.history.at(-1)?.[1]; return `<li><button class="w" data-id="${w.id}" aria-current="${w.id === selected}">
+    <b>${esc(w.from)} → ${esc(w.to)}</b><span class="num ${w.target && p <= w.target ? 'hit' : ''}">${p ? won(p) : '-'}</span>
+    <span class="muted">${w.date}</span><span class="muted">${w.target ? `목표 ${won(w.target)}` : ''}</span></button></li>`; }).join('') || '<li class="muted">아직 없어요.</li>';
+  $('#bookings').innerHTML = db.bookings.map((b) => `<li class="muted"><b>${esc(b.route)}</b> · ${won(b.price)} · 예약번호 ${b.ref} (가상) · ${time(b.t)}</li>`).join('') || '<li class="muted">아직 없어요.</li>';
+  const w = db.watches.find((x) => x.id === selected);
+  if (!w) return;
+  const h = w.history, ps = h.map((x) => x[1]), last = ps.at(-1);
+  const lo = Math.min(...ps) * 0.97, hi = Math.max(...ps) * 1.03, y = (v) => 150 - ((v - lo) / (hi - lo || 1)) * 140;
+  const pts = ps.map((v, i) => `${50 + (i / Math.max(1, ps.length - 1)) * 580},${y(v).toFixed(1)}`).join(' ');
+  $('#detail').innerHTML = `<h2>${esc(w.from)} → ${esc(w.to)} · ${w.date}</h2>
+    <div class="facts"><div><small class="muted">지금 최저가</small><br><span class="num">${won(last)}</span></div>
+      <div><small class="muted">추적 중 최저</small><br><span class="num">${won(Math.min(...ps))}</span></div>
+      <div><small class="muted">마지막 확인</small><br><b>${time(h.at(-1)[0])}</b></div></div>
+    ${ps.length > 1 ? `<svg viewBox="0 0 640 165" role="img" aria-label="가격 변화 그래프"><text x="44" y="${y(hi) + 4}" text-anchor="end">${Math.round(hi / 1000)}천</text><text x="44" y="${y(lo) + 4}" text-anchor="end">${Math.round(lo / 1000)}천</text>
+      <polyline points="${pts}" fill="none" stroke="var(--accent)" stroke-width="2.5"/></svg>` : '<p class="muted">두 번 이상 확인하면 그래프가 보여요.</p>'}
+    <div class="row"><button data-act="del">삭제</button><button data-act="check">지금 확인</button><button class="primary" data-act="review">이 가격으로 예매 검토</button></div>`;
+}
+
+function review(w) {
+  const price = quote(w);
+  approval = { id: w.id, price, until: Date.now() + APPROVAL_MS, used: false };
+  $('#dlg').innerHTML = `<h2>예매 검토</h2><div class="box">가상 예매예요. 실제로 발권되거나 돈이 나가지 않아요.</div>
+    <p>${esc(w.from)} → ${esc(w.to)} · ${w.date}<br>총액 <span class="num" style="font-size:24px">${won(price)}</span></p>
+    <p class="muted">이 금액 승인은 ${time(approval.until)}까지 유효해요. 그 사이 가격이 바뀌면 예매하지 않아요.</p>
+    <label class="agree"><input type="checkbox" id="agree"><span>${won(price)}에 예매하는 것에 동의해요.</span></label>
+    <div class="row"><button data-act="close">취소</button><button class="primary" id="book" disabled>승인하고 예매</button></div>`;
+  $('#dlg').showModal();
+}
+// 승인 1회만, 동의 필수, 만료·가격 변동 시 중단. 예매는 이 함수로만 일어난다.
+function book(w, agreed, now = Date.now()) {
+  const a = approval;
+  if (!agreed) return '동의란에 체크해 주세요.';
+  if (!a || a.used || a.id !== w.id || now > a.until) return '이미 사용했거나 만료된 승인이에요. 다시 검토해 주세요.';
+  a.used = true;
+  if (quote(w, now) !== a.price) return `가격이 ${won(quote(w, now))}로 바뀌어서 예매하지 않았어요. 다시 검토해 주세요.`;
+  db.bookings.unshift({ route: `${w.from} → ${w.to} ${w.date}`, price: a.price, ref: `V${now.toString(36).slice(-6).toUpperCase()}`, t: now });
+  return null;
+}
+
+$('#add').onsubmit = (e) => {
+  e.preventDefault();
+  const f = Object.fromEntries(new FormData(e.target));
+  const w = { id: crypto.randomUUID(), from: f.from.toUpperCase(), to: f.to.toUpperCase(), date: f.date, target: Number(f.target) || null, history: [] };
+  if (w.from === w.to) return alert('출발지와 도착지가 같아요.');
+  check(w); db.watches.push(w); selected = w.id; e.target.to.value = ''; render();
+};
+$('#list').onclick = (e) => { const b = e.target.closest('[data-id]'); if (b) { selected = b.dataset.id; render(); } };
+$('#detail').onclick = (e) => {
+  const act = e.target.dataset.act, w = db.watches.find((x) => x.id === selected);
+  if (!w || !act) return;
+  if (act === 'check') check(w);
+  if (act === 'del' && confirm('이 추적을 삭제할까요?')) { db.watches = db.watches.filter((x) => x !== w); selected = null; $('#detail').innerHTML = '<p class="muted">삭제했어요.</p>'; }
+  if (act === 'review') return review(w);
+  render();
+};
+$('#dlg').onclick = (e) => {
+  if (e.target.dataset.act === 'close') return $('#dlg').close();
+  if (e.target.id === 'agree') $('#book').disabled = !e.target.checked;
+  if (e.target.id !== 'book') return;
+  const w = db.watches.find((x) => x.id === approval?.id), err = w ? book(w, $('#agree').checked) : '추적을 찾을 수 없어요.';
+  $('#dlg').innerHTML = `<h2>${err ? '예매하지 않았어요' : '예매 완료'}</h2><div class="box ${err ? 'warn' : ''}">${esc(err ?? `예약번호 ${db.bookings[0].ref} (가상)`)}</div><div class="row"><button class="primary" data-act="close">확인</button></div>`;
+  render();
+};
+$('#bell').onclick = () => {
+  $('#dlg').innerHTML = `<h2>알림</h2><ul>${db.alerts.slice(0, 30).map((a) => `<li class="${a.read ? 'muted' : ''}">${esc(a.msg)}<br><small class="muted">${time(a.t)}</small></li>`).join('') || '<li class="muted">목표가 이하로 내려가거나 직전보다 5% 이상 내리면 여기에 떠요.</li>'}</ul><div class="row"><button data-act="close">닫기</button></div>`;
+  db.alerts.forEach((a) => (a.read = true)); render(); $('#dlg').showModal();
+};
+
+const due = () => { for (const w of db.watches) if (Date.now() - (w.history.at(-1)?.[0] ?? 0) >= CHECK_MS) check(w); render(); };
+setInterval(due, 60e3);
+$('#add').date.min = new Date().toISOString().slice(0, 10);
+$('#add').date.value = new Date(Date.now() + 30 * 864e5).toISOString().slice(0, 10);
+due();
+
+if (location.hash === '#test') { // 자체 점검: 주소 끝에 #test 를 붙여 열면 콘솔에 결과가 나온다
+  const w = { id: 't', from: 'ICN', to: 'NRT', date: '2027-01-01' }, t0 = 1e12;
+  console.assert(alertsFor(90, 100, 100).length === 2 && alertsFor(99, null, 100).length === 0, 'alerts');
+  approval = { id: 't', price: quote(w, t0), until: t0 + APPROVAL_MS, used: false };
+  console.assert(book(w, false, t0) === '동의란에 체크해 주세요.' && !approval.used, 'needs consent');
+  const n = db.bookings.length;
+  console.assert(book(w, true, t0) === null && db.bookings.length === n + 1, 'books once');
+  console.assert(book(w, true, t0) !== null && db.bookings.length === n + 1, 'approval single use');
+  approval = { id: 't', price: quote(w, t0) + 100, until: t0 + APPROVAL_MS, used: false };
+  console.assert(/바뀌어서/.test(book(w, true, t0)), 'price change blocks');
+  approval = { id: 't', price: quote(w, t0), until: t0 - 1, used: false };
+  console.assert(/만료/.test(book(w, true, t0)), 'expired blocks');
+  db.bookings.splice(0, 1); save();
+  console.log('self-test done');
+}
+</script>
+</body>
+</html>

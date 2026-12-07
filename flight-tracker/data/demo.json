@@ -1,0 +1,229 @@
+{
+ "watches": [
+  {
+   "id": "c525d80e-8406-4ad4-bcbf-7ea9c858af9b",
+   "origin": "ICN",
+   "destination": "NRT",
+   "depart_date": "2027-01-03",
+   "return_date": null,
+   "adults": 1,
+   "cabin_class": "economy",
+   "max_connections": 1,
+   "target_price": 400000,
+   "drop_alert_percent": 5,
+   "created_at": "2026-12-04T15:56:42.677Z",
+   "last_checked_at": "2026-12-04T15:56:47.674Z"
+  }
+ ],
+ "snapshots": [
+  {
+   "id": "31565417-1b8d-414c-a4e6-9063196c635e",
+   "watch_id": "c525d80e-8406-4ad4-bcbf-7ea9c858af9b",
+   "checked_at": "2026-12-04T15:56:42.678Z",
+   "amount": 236800,
+   "currency": "KRW",
+   "offer": {
+    "id": "off_demo_4",
+    "total_amount": "236800",
+    "total_currency": "KRW",
+    "expires_at": "2026-12-04T16:16:42.678Z",
+    "carriers": "테스트젯",
+    "slices": [
+     {
+      "origin": "ICN",
+      "destination": "NRT",
+      "departing_at": "2027-01-03T11:10:00",
+      "arriving_at": "2027-01-03T16:40:00",
+      "duration": "PT5H30M",
+      "stops": 0,
+      "flights": [
+       "ZZ125"
+      ]
+     }
+    ],
+    "stops": 0,
+    "duration": "PT5H30M",
+    "refundable": false,
+    "changeable": true
+   }
+  },
+  {
+   "id": "58f8c0e1-02bb-4a0b-b099-e9045e9ba594",
+   "watch_id": "c525d80e-8406-4ad4-bcbf-7ea9c858af9b",
+   "checked_at": "2026-12-04T15:56:46.206Z",
+   "amount": 237000,
+   "currency": "KRW",
+   "offer": {
+    "id": "off_demo_7",
+    "total_amount": "237000",
+    "total_currency": "KRW",
+    "expires_at": "2026-12-04T16:16:46.206Z",
+    "carriers": "샘플항공",
+    "slices": [
+     {
+      "origin": "ICN",
+      "destination": "NRT",
+      "departing_at": "2027-01-03T10:10:00",
+      "arriving_at": "2027-01-03T13:40:00",
+      "duration": "PT3H30M",
+      "stops": 0,
+      "flights": [
+       "ZZ116"
+      ]
+     }
+    ],
+    "stops": 0,
+    "duration": "PT3H30M",
+    "refundable": true,
+    "changeable": true
+   }
+  },
+  {
+   "id": "b73fd516-72b0-454e-acb4-413ddf3883d5",
+   "watch_id": "c525d80e-8406-4ad4-bcbf-7ea9c858af9b",
+   "checked_at": "2026-12-04T15:56:46.939Z",
+   "amount": 280000,
+   "currency": "KRW",
+   "offer": {
+    "id": "off_demo_11",
+    "total_amount": "280000",
+    "total_currency": "KRW",
+    "expires_at": "2026-12-04T16:16:46.939Z",
+    "carriers": "샘플항공",
+    "slices": [
+     {
+      "origin": "ICN",
+      "destination": "NRT",
+      "departing_at": "2027-01-03T10:10:00",
+      "arriving_at": "2027-01-03T13:40:00",
+      "duration": "PT3H30M",
+      "stops": 0,
+      "flights": [
+       "ZZ115"
+      ]
+     }
+    ],
+    "stops": 0,
+    "duration": "PT3H30M",
+    "refundable": true,
+    "changeable": true
+   }
+  },
+  {
+   "id": "657d35ca-b9a9-4fb9-9b40-4ff61efe39b6",
+   "watch_id": "c525d80e-8406-4ad4-bcbf-7ea9c858af9b",
+   "checked_at": "2026-12-04T15:56:47.674Z",
+   "amount": 294400,
+   "currency": "KRW",
+   "offer": {
+    "id": "off_demo_14",
+    "total_amount": "294400",
+    "total_currency": "KRW",
+    "expires_at": "2026-12-04T16:16:47.674Z",
+    "carriers": "데모에어",
+    "slices": [
+     {
+      "origin": "ICN",
+      "destination": "NRT",
+      "departing_at": "2027-01-03T09:10:00",
+      "arriving_at": "2027-01-03T14:40:00",
+      "duration": "PT5H30M",
+      "stops": 0,
+      "flights": [
+       "ZZ111"
+      ]
+     }
+    ],
+    "stops": 0,
+    "duration": "PT5H30M",
+    "refundable": false,
+    "changeable": true
+   }
+  }
+ ],
+ "alerts": [
+  {
+   "id": "aa73872d-0a01-4b7d-8a81-b75489bb3ef7",
+   "watch_id": "c525d80e-8406-4ad4-bcbf-7ea9c858af9b",
+   "kind": "below_target",
+   "created_at": "2026-12-04T15:56:42.678Z",
+   "read": false,
+   "message": "ICN → NRT 최저가 236,800 KRW: 목표가 400,000 KRW 이하예요."
+  },
+  {
+   "id": "daf2556a-1ddc-49cd-b9b9-836033c76ea0",
+   "watch_id": "c525d80e-8406-4ad4-bcbf-7ea9c858af9b",
+   "kind": "below_target",
+   "created_at": "2026-12-04T15:56:46.206Z",
+   "read": false,
+   "message": "ICN → NRT 최저가 237,000 KRW: 목표가 400,000 KRW 이하예요."
+  },
+  {
+   "id": "3a7b98ff-1854-474b-9e4c-753b16b64fd3",
+   "watch_id": "c525d80e-8406-4ad4-bcbf-7ea9c858af9b",
+   "kind": "below_target",
+   "created_at": "2026-12-04T15:56:46.939Z",
+   "read": false,
+   "message": "ICN → NRT 최저가 280,000 KRW: 목표가 400,000 KRW 이하예요."
+  },
+  {
+   "id": "eb8b7fdb-26dc-47da-b3f7-881b5c23e7b8",
+   "watch_id": "c525d80e-8406-4ad4-bcbf-7ea9c858af9b",
+   "kind": "below_target",
+   "created_at": "2026-12-04T15:56:47.674Z",
+   "read": false,
+   "message": "ICN → NRT 최저가 294,400 KRW: 목표가 400,000 KRW 이하예요."
+  }
+ ],
+ "approvals": [
+  {
+   "id": "9df9bba8-a277-4a36-aeff-7925d28c6776",
+   "watch_id": "c525d80e-8406-4ad4-bcbf-7ea9c858af9b",
+   "offer_id": "off_demo_14",
+   "amount": "294400",
+   "currency": "KRW",
+   "created_at": "2026-12-04T15:56:48.443Z",
+   "expires_at": "2026-12-04T16:11:48.443Z",
+   "used_at": "2026-12-04T15:56:49.326Z"
+  }
+ ],
+ "bookings": [
+  {
+   "id": "67ed43f9-fbee-43eb-b11a-105579710568",
+   "watch_id": "c525d80e-8406-4ad4-bcbf-7ea9c858af9b",
+   "approval_id": "9df9bba8-a277-4a36-aeff-7925d28c6776",
+   "offer_id": "off_demo_14",
+   "amount": 294400,
+   "currency": "KRW",
+   "status": "confirmed",
+   "mode": "demo",
+   "created_at": "2026-12-04T15:56:49.327Z",
+   "offer": {
+    "id": "off_demo_14",
+    "total_amount": "294400",
+    "total_currency": "KRW",
+    "expires_at": "2026-12-04T16:16:47.674Z",
+    "carriers": "데모에어",
+    "slices": [
+     {
+      "origin": "ICN",
+      "destination": "NRT",
+      "departing_at": "2027-01-03T09:10:00",
+      "arriving_at": "2027-01-03T14:40:00",
+      "duration": "PT5H30M",
+      "stops": 0,
+      "flights": [
+       "ZZ111"
+      ]
+     }
+    ],
+    "stops": 0,
+    "duration": "PT5H30M",
+    "refundable": false,
+    "changeable": true
+   },
+   "order_id": "ord_demo_17",
+   "booking_reference": "DEMO17"
+  }
+ ]
+}
